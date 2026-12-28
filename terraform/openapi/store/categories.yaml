@@ -1,0 +1,40 @@
+# lambda-users-products-v1. Lee ctv-tbl-categories-read (la llena lambda-event-rule-v1).
+paths:
+  /store/categories:
+    get:
+      summary: Categorías con productos activos
+      parameters:
+        - { name: tenantId, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Lista plana; el árbol se arma con parentId
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCategoryList"
+        "400":
+          description: Falta tenantId o un parámetro es inválido
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["get-dynamodb-categories"]}"
+        passthroughBehavior: when_no_match
+
+components:
+  schemas:
+    StoreCategoryList:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/StoreCategory" } }
+    StoreCategory:
+      type: object
+      properties:
+        categoryId: { type: string }
+        parentId: { type: string, nullable: true }
+        type: { type: string, enum: [BASE, CHILDREN] }
+        name: { type: string }
+        slug: { type: string }
+        productCount: { type: integer }

@@ -1,0 +1,67 @@
+# Lo común a toda la API. Las rutas están en admin/ y store/, un archivo por dominio.
+openapi: "3.0.1"
+info:
+  title: "${api_name}"
+  version: "1.0"
+  description: >-
+    API única de Chapa Tu Venta. /admin es la app de vendedores: el token lo
+    valida lambda-authorizer-v1 y la tienda sale del token. /store es la tienda
+    pública: sin token, solo GET y la tienda llega en tenantId. El body lo
+    valida cada Lambda.
+
+x-amazon-apigateway-gateway-responses:
+  UNAUTHORIZED:
+    statusCode: 401
+    responseTemplates:
+      application/json: '{"code": 401, "message": "Invalid or expired token", "errors": null}'
+  ACCESS_DENIED:
+    statusCode: 403
+    responseTemplates:
+      application/json: '{"code": 403, "message": "Forbidden", "errors": null}'
+  MISSING_AUTHENTICATION_TOKEN:
+    # En REST APIs, una ruta inexistente responde 403 "Missing Authentication Token".
+    statusCode: 404
+    responseTemplates:
+      application/json: '{"code": 404, "message": "Resource not found", "errors": null}'
+  RESOURCE_NOT_FOUND:
+    statusCode: 404
+    responseTemplates:
+      application/json: '{"code": 404, "message": "Resource not found", "errors": null}'
+  THROTTLED:
+    statusCode: 429
+    responseTemplates:
+      application/json: '{"code": 429, "message": "Too many requests", "errors": null}'
+  DEFAULT_5XX:
+    responseTemplates:
+      application/json: '{"code": 500, "message": "Internal server error", "errors": null}'
+
+components:
+  securitySchemes:
+    # Valida el access token de Cognito y deja { sub, userId, tenantId } en
+    # event.requestContext.authorizer. El resultado se cachea por token.
+    LambdaAuthorizer:
+      type: apiKey
+      name: Authorization
+      in: header
+      x-amazon-apigateway-authtype: custom
+      x-amazon-apigateway-authorizer:
+        type: token
+        authorizerUri: "${authorizer_invoke_uri}"
+        identitySource: method.request.header.Authorization
+        authorizerResultTtlInSeconds: 300
+
+  responses:
+    Error:
+      description: Error con código de negocio
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        code: { type: integer, description: Código de negocio o status HTTP }
+        message: { type: string }
+        errors: { type: array, nullable: true, items: { type: string } }

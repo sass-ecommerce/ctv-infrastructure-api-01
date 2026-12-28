@@ -1,0 +1,49 @@
+# lambda-storage-v1. Códigos de negocio en los errores: 50.
+paths:
+  /admin/storage/presigned-upload:
+    post:
+      summary: URL firmada (PUT) para subir una imagen a S3
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PresignedUploadRequest"
+      responses:
+        "200":
+          description: data = { uploadUrl, key }
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "500":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["http-storage"]}"
+        passthroughBehavior: when_no_match
+
+components:
+  schemas:
+    PresignedUploadRequest:
+      type: object
+      required: [folder, fileName, contentType]
+      properties:
+        folder:
+          type: string
+          enum: [products, variants, avatars, stores, collections]
+        fileName:
+          type: string
+          description: Nombre con extensión de imagen (jpg, jpeg, png, webp, heic, heif)
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp, image/heic, image/heif]
+        primaryIdentifier:
+          type: string
+          description: Id del producto, tienda o colección (por defecto, el sub del usuario)
+        secondaryIdentifier:
+          type: string
+          description: Id de la variante (solo folder=variants)

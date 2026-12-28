@@ -1,0 +1,237 @@
+# lambda-collections-v1. Códigos de negocio en los errores: 60, 62, 63, 64, 65.
+paths:
+  /admin/collections:
+    post:
+      summary: Crea una colección vacía
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCollection"
+      responses:
+        "201":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["create-collection"]}"
+        passthroughBehavior: when_no_match
+    get:
+      summary: Colecciones de la tienda con conteo y fotos de portada
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: OK
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["list-collections"]}"
+        passthroughBehavior: when_no_match
+    delete:
+      summary: Borrado lógico de varias colecciones
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteCollections"
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["delete-collections"]}"
+        passthroughBehavior: when_no_match
+  /admin/collections/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: La colección con conteo y fotos de portada
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["get-collection"]}"
+        passthroughBehavior: when_no_match
+    patch:
+      summary: Cambia el nombre y/o la portada
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCollection"
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["update-collection"]}"
+        passthroughBehavior: when_no_match
+  /admin/collections/{id}/products:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Productos de la colección, paginados
+      security:
+        - LambdaAuthorizer: []
+      parameters:
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["list-collection-products"]}"
+        passthroughBehavior: when_no_match
+    post:
+      summary: Agrega productos a la colección
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductIds"
+      responses:
+        "201":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["add-collection-products"]}"
+        passthroughBehavior: when_no_match
+    delete:
+      summary: Quita productos de la colección
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductIds"
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["remove-collection-products"]}"
+        passthroughBehavior: when_no_match
+
+components:
+  schemas:
+    CreateCollection:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 255 }
+    UpdateCollection:
+      type: object
+      properties:
+        name: { type: string, maxLength: 255 }
+        coverImageKey:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: >-
+            Key subida a <tenantId>/collections/<id>/ (lambda-storage-v1); null
+            quita la portada.
+    DeleteCollections:
+      type: object
+      required: [ids]
+      properties:
+        ids: { type: array, minItems: 1, items: { type: string, format: uuid } }
+    ProductIds:
+      type: object
+      required: [productIds]
+      properties:
+        productIds: { type: array, minItems: 1, items: { type: string, format: uuid } }

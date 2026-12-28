@@ -1,0 +1,96 @@
+# lambda-users-products-v1. Lee ctv-tbl-products-read (la llena lambda-event-rule-v1).
+paths:
+  /store/products:
+    get:
+      summary: Productos de la tienda, por páginas
+      parameters:
+        - { name: tenantId, in: query, required: true, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: nextToken, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: data = { items, nextToken }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreProductList"
+        "400":
+          description: Falta tenantId o un parámetro es inválido
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["get-dynamodb-products"]}"
+        passthroughBehavior: when_no_match
+  /store/products/{id}:
+    get:
+      summary: Un producto
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: tenantId, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: data = el producto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreProductDetail"
+        "400":
+          description: Falta tenantId o un parámetro es inválido
+        "404":
+          description: No existe o fue borrado
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["get-dynamodb-products"]}"
+        passthroughBehavior: when_no_match
+
+components:
+  schemas:
+    StoreProductList:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/StoreProduct" } }
+            nextToken: { type: string, nullable: true }
+    StoreProductDetail:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/StoreProduct" }
+    StoreProduct:
+      type: object
+      properties:
+        productId: { type: string }
+        categoryId: { type: string }
+        category:
+          type: array
+          description: Cadena de categorías, de la raíz a la del producto
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              parentId: { type: string, nullable: true }
+              name: { type: string }
+              slug: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        basePrice: { type: number }
+        attributes:
+          type: array
+          items:
+            type: object
+            properties:
+              attributeKey: { type: string }
+              attributeLabel: { type: string }
+              value: { type: string }
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              url: { type: string }
+              isPrimary: { type: boolean }
+              sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }

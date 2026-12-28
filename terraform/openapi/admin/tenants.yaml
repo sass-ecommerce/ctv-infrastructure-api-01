@@ -1,0 +1,108 @@
+# lambda-tenants-v1. Códigos de negocio en los errores: 10, 15, 16, 18, 19, 21.
+paths:
+  /admin/tenants:
+    post:
+      summary: Crea la tienda del usuario (una por usuario)
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTenant"
+      responses:
+        "201":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["create-tenant"]}"
+        passthroughBehavior: when_no_match
+  /admin/tenants/me:
+    get:
+      summary: La tienda del usuario
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: OK
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["get-my-tenant"]}"
+        passthroughBehavior: when_no_match
+    patch:
+      summary: Cambia el logo de la tienda
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTenant"
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["update-my-tenant"]}"
+        passthroughBehavior: when_no_match
+  /admin/tenants/onboarding:
+    get:
+      summary: Si el usuario ya creó su tienda
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: OK
+        "401":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["get-onboarding"]}"
+        passthroughBehavior: when_no_match
+
+components:
+  schemas:
+    CreateTenant:
+      type: object
+      required: [name, domain]
+      properties:
+        name:
+          type: string
+        domain:
+          type: string
+          description: Se normaliza (sin tildes, minúsculas, solo a-z, 0-9 y guiones)
+    UpdateTenant:
+      type: object
+      properties:
+        logoKey:
+          type: string
+          nullable: true
+          description: Key de un archivo subido a <tenantId>/stores/; null quita el logo

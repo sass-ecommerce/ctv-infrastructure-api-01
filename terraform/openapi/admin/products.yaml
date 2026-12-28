@@ -1,0 +1,170 @@
+# lambda-products-v1. Códigos de negocio en los errores: 10, 13, 14, 15, 18, 19.
+paths:
+  /admin/products:
+    post:
+      summary: Crea un producto (sin imágenes)
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProduct"
+      responses:
+        "201":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["create-product"]}"
+        passthroughBehavior: when_no_match
+    get:
+      summary: Productos de la tienda, filtrados y paginados
+      security:
+        - LambdaAuthorizer: []
+      parameters:
+        - { name: categoryId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: name, in: query, required: false, schema: { type: string } }
+        - { name: isActive, in: query, required: false, schema: { type: string, enum: ["true", "false"] } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: order, in: query, required: false, schema: { type: string, enum: [ASC, DESC] } }
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["list-products"]}"
+        passthroughBehavior: when_no_match
+  /admin/products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: El producto con su categoría, ancestros e imágenes
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["get-product"]}"
+        passthroughBehavior: when_no_match
+    patch:
+      summary: Cambia campos y/o la lista final de imágenes
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProduct"
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["update-product"]}"
+        passthroughBehavior: when_no_match
+    delete:
+      summary: Borrado lógico
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["delete-product"]}"
+        passthroughBehavior: when_no_match
+
+components:
+  schemas:
+    Attribute:
+      type: object
+      required: [attributeKey, attributeLabel, value]
+      properties:
+        attributeKey: { type: string }
+        attributeLabel: { type: string }
+        value: { type: string }
+    CreateProduct:
+      type: object
+      required: [categoryId, name, basePrice]
+      properties:
+        categoryId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        basePrice: { type: number }
+        isActive: { type: boolean }
+        attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
+    UpdateProduct:
+      type: object
+      properties:
+        categoryId: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        basePrice: { type: number }
+        isActive: { type: boolean }
+        attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
+        images:
+          type: array
+          description: >-
+            Lista final en orden (la primera es la portada). Cada una con id (ya
+            registrada) o s3Key (subida a <tenantId>/products/<id>/). Las que no
+            se listan se quitan.
+          items:
+            type: object
+            properties:
+              id: { type: string, format: uuid }
+              s3Key: { type: string }

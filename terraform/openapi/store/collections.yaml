@@ -1,0 +1,69 @@
+# lambda-users-products-v1. Lee ctv-tbl-collections-read (la llena lambda-event-rule-v1).
+paths:
+  /store/collections:
+    get:
+      summary: Colecciones de la tienda, por páginas
+      parameters:
+        - { name: tenantId, in: query, required: true, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: nextToken, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: data = { items, nextToken }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCollectionList"
+        "400":
+          description: Falta tenantId o un parámetro es inválido
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["get-dynamodb-collections"]}"
+        passthroughBehavior: when_no_match
+  /store/collections/{id}:
+    get:
+      summary: Una colección con los ids de sus productos
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: tenantId, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: data = la colección
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCollectionDetail"
+        "400":
+          description: Falta tenantId o un parámetro es inválido
+        "404":
+          description: No existe o fue borrada
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["get-dynamodb-collections"]}"
+        passthroughBehavior: when_no_match
+
+components:
+  schemas:
+    StoreCollectionList:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/StoreCollection" } }
+            nextToken: { type: string, nullable: true }
+    StoreCollectionDetail:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/StoreCollection" }
+    StoreCollection:
+      type: object
+      properties:
+        collectionId: { type: string }
+        name: { type: string }
+        coverImageUrl: { type: string, nullable: true }
+        productCount: { type: integer, description: Solo en la lista }
+        productIds: { type: array, description: Solo en el detalle, items: { type: string } }
+        createdAt: { type: string, format: date-time }
