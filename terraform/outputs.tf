@@ -20,3 +20,14 @@ output "certificate_validation_records" {
     ]
   ])
 }
+
+output "domain_record" {
+  description = "CNAME del dominio de la API, para crear en Namecheap"
+  value = [
+    for d in aws_api_gateway_domain_name.api : {
+      type  = "CNAME"
+      name  = d.domain_name
+      value = d.regional_domain_name
+    }
+  ]
+}
