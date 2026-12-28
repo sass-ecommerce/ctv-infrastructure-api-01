@@ -1,4 +1,4 @@
-# lambda-users-products-v1. Lee ctv-tbl-categories-read (la llena lambda-event-rule-v1).
+# lambda-categories-v1. Lee ctv-tbl-categories-read (la llena lambda-event-rule-v1).
 paths:
   /store/categories:
     get:
@@ -17,7 +17,7 @@ paths:
       x-amazon-apigateway-integration:
         type: aws_proxy
         httpMethod: POST
-        uri: "${uris["get-dynamodb-categories"]}"
+        uri: "${uris["list-store-categories"]}"
         passthroughBehavior: when_no_match
 
 components:

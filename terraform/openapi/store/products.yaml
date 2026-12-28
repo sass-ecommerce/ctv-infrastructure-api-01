@@ -1,8 +1,8 @@
-# lambda-users-products-v1. Lee ctv-tbl-products-read (la llena lambda-event-rule-v1).
+# lambda-products-v1. Lee ctv-tbl-products-read (la llena lambda-event-rule-v1).
 paths:
   /store/products:
     get:
-      summary: Productos de la tienda, por páginas
+      summary: Productos activos de la tienda, por páginas
       parameters:
         - { name: tenantId, in: query, required: true, schema: { type: string } }
         - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
@@ -19,7 +19,7 @@ paths:
       x-amazon-apigateway-integration:
         type: aws_proxy
         httpMethod: POST
-        uri: "${uris["get-dynamodb-products"]}"
+        uri: "${uris["list-store-products"]}"
         passthroughBehavior: when_no_match
   /store/products/{id}:
     get:
@@ -37,11 +37,11 @@ paths:
         "400":
           description: Falta tenantId o un parámetro es inválido
         "404":
-          description: No existe o fue borrado
+          description: No existe, fue borrado o está inactivo
       x-amazon-apigateway-integration:
         type: aws_proxy
         httpMethod: POST
-        uri: "${uris["get-dynamodb-products"]}"
+        uri: "${uris["get-store-product"]}"
         passthroughBehavior: when_no_match
 
 components:
