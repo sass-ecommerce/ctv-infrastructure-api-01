@@ -1,4 +1,4 @@
-# ctv-infraestructure-apigateway-01
+# ctv-infrastructure-api-01
 
 API Gateway única de Chapa Tu Venta (REST, Terraform). Todas las Lambdas se exponen desde aquí.
 
