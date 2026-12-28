@@ -10,10 +10,6 @@ API Gateway única de Chapa Tu Venta (REST, Terraform). Todas las Lambdas se exp
 ## Agregar una ruta
 
 1. Despliega la Lambda desde su repo (`ctv-lambda-<nombre>-<env>-01`).
-2. Agrega una línea en [`terraform/routes.tf`](terraform/routes.tf):
+2. Agrega la ruta en el archivo de su dominio, en [`terraform/openapi/`](terraform/openapi), con `uri: "${uris["<nombre>"]}"`.
 
-   ```hcl
-   "GET /admin/orders" = "list-orders"
-   ```
-
-La auth, el permiso de invocación y la publicación salen de esa línea. Si la Lambda no existe, el plan falla.
+El permiso de invocación y la publicación se generan solos. El plan falla si la Lambda no existe, si una ruta `/admin` no lleva `LambdaAuthorizer` o si una `/store` no es `GET`.

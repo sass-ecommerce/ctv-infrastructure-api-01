@@ -61,7 +61,7 @@ jobs:
           echo "✅ Formato correcto"
         working-directory: ${{ env.WORKING_DIR }}
 
-      # Sin AWS: la auth de cada ruta sale bien de routes.tf.
+      # Sin AWS: auth por prefijo y contratos de terraform/openapi/.
       - name: Route tests
         run: terraform init -backend=false -input=false && terraform test
         working-directory: ${{ env.WORKING_DIR }}

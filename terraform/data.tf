@@ -5,7 +5,7 @@ data "aws_ssm_parameter" "authorizer_arn" {
 
 # Las Lambdas las crea cada repo; aquí solo se leen por nombre.
 data "aws_lambda_function" "route" {
-  for_each = toset(values(local.routes))
+  for_each = local.functions
 
   function_name = "${local.project}-lambda-${each.key}-${local.stage}-01"
 }

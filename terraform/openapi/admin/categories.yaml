@@ -1,0 +1,131 @@
+# lambda-categories-v1. Códigos de negocio en los errores: 20-25.
+paths:
+  /admin/categories:
+    get:
+      summary: Categorías BASE del tenant con childrenCount
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: data = [{ id, name, slug, childrenCount }]
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["list-categories"]}"
+        passthroughBehavior: when_no_match
+    post:
+      summary: Crea una categoría (BASE, o CHILDREN si trae parentId)
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategory"
+      responses:
+        "201":
+          description: data = categoría creada
+        "400":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["create-category"]}"
+        passthroughBehavior: when_no_match
+
+  /admin/categories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Subcategorías de la categoría (lista vacía si no existe)
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: data = [{ id, name, slug, childrenCount }]
+        "400":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["get-category"]}"
+        passthroughBehavior: when_no_match
+    patch:
+      summary: Cambia nombre y/o slug
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategory"
+      responses:
+        "200":
+          description: data = categoría actualizada
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["update-category"]}"
+        passthroughBehavior: when_no_match
+    delete:
+      summary: Borrado lógico (falla si tiene subcategorías)
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: data = null
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        httpMethod: POST
+        uri: "${uris["delete-category"]}"
+        passthroughBehavior: when_no_match
+
+components:
+  schemas:
+    CreateCategory:
+      type: object
+      required: [name, slug]
+      properties:
+        parentId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    UpdateCategory:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"

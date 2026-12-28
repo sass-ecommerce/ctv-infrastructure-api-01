@@ -1,5 +1,50 @@
 locals {
   api_name = "${local.project}-api-${local.stage}"
+
+  # Un archivo por dominio. En cada ruta, uris["<función>"] es su Lambda.
+  domain_files = fileset("${path.module}/openapi", "{admin,store}/*.yaml")
+
+  functions = toset(flatten([
+    for f in local.domain_files : flatten(regexall("uris\\[\"([a-z0-9-]+)\"\\]", file("${path.module}/openapi/${f}")))
+  ]))
+
+  # Rutas con el nombre de su función en lugar del ARN: de aquí salen los permisos.
+  route_docs = [
+    for f in local.domain_files :
+    yamldecode(templatefile("${path.module}/openapi/${f}", { uris = { for fn in local.functions : fn => fn } }))
+  ]
+
+  route_list = merge(flatten([
+    for doc in local.route_docs : [
+      for path, item in doc.paths : {
+        for method, op in item : "${upper(method)} ${path}" => {
+          method   = upper(method)
+          path     = path
+          function = op["x-amazon-apigateway-integration"].uri
+          secured  = can(op.security[0].LambdaAuthorizer)
+        } if method != "parameters"
+      }
+    ]
+  ])...)
+
+  base = yamldecode(templatefile("${path.module}/openapi/base.yaml", {
+    api_name              = local.api_name
+    authorizer_invoke_uri = "arn:aws:apigateway:${var.aws_region}:lambda:path/2015-03-31/functions/${data.aws_ssm_parameter.authorizer_arn.value}/invocations"
+  }))
+
+  domains = [
+    for f in local.domain_files :
+    yamldecode(templatefile("${path.module}/openapi/${f}", {
+      uris = { for fn in local.functions : fn => data.aws_lambda_function.route[fn].invoke_arn }
+    }))
+  ]
+
+  api_body = jsonencode(merge(local.base, {
+    paths = merge(local.domains[*].paths...)
+    components = merge(local.base.components, {
+      schemas = merge(local.base.components.schemas, local.domains[*].components.schemas...)
+    })
+  }))
 }
 
 resource "aws_api_gateway_rest_api" "this" {
@@ -10,11 +55,13 @@ resource "aws_api_gateway_rest_api" "this" {
   tags = local.tags
 
   lifecycle {
+    # La auth depende del prefijo: olvidarla en una ruta hace fallar el plan.
     precondition {
       condition = alltrue([
-        for r in local.route_list : r.is_admin || (startswith(r.path, "/store/") && r.method == "GET")
+        for r in local.route_list :
+        startswith(r.path, "/admin/") ? r.secured : startswith(r.path, "/store/") && r.method == "GET" && !r.secured
       ])
-      error_message = "Toda ruta empieza con /admin/ o /store/, y las de /store/ (sin token) solo pueden ser GET."
+      error_message = "Las rutas /admin/ llevan LambdaAuthorizer; las /store/ son solo GET y sin auth. No hay otros prefijos."
     }
   }
 }
