@@ -1,4 +1,4 @@
-# lambda-users-products-v1. Lee ctv-tbl-collections-read (la llena lambda-event-rule-v1).
+# lambda-collections-v1. Lee ctv-tbl-collections-read (la llena lambda-event-rule-v1).
 paths:
   /store/collections:
     get:
@@ -19,7 +19,7 @@ paths:
       x-amazon-apigateway-integration:
         type: aws_proxy
         httpMethod: POST
-        uri: "${uris["get-dynamodb-collections"]}"
+        uri: "${uris["list-store-collections"]}"
         passthroughBehavior: when_no_match
   /store/collections/{id}:
     get:
@@ -41,7 +41,7 @@ paths:
       x-amazon-apigateway-integration:
         type: aws_proxy
         httpMethod: POST
-        uri: "${uris["get-dynamodb-collections"]}"
+        uri: "${uris["get-store-collection"]}"
         passthroughBehavior: when_no_match
 
 components:

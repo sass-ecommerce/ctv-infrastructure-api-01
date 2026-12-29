@@ -1,4 +1,4 @@
-# lambda-users-products-v1. Lee ctv-tbl-tenants-read (la llena lambda-event-rule-v1).
+# lambda-tenants-v1. Lee ctv-tbl-tenants-read (la llena lambda-event-rule-v1).
 paths:
   /store/tenants/by-domain:
     get:
@@ -19,7 +19,7 @@ paths:
       x-amazon-apigateway-integration:
         type: aws_proxy
         httpMethod: POST
-        uri: "${uris["get-dynamodb-tenant-by-domain"]}"
+        uri: "${uris["get-store-tenant"]}"
         passthroughBehavior: when_no_match
 
 components:
